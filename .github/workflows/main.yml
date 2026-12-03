@@ -14,15 +14,25 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # If the project was uploaded as a .zip file, GitHub does not extract it.
+      # Extract every .zip found at the repository root into _src/.
+      - name: Extract uploaded zip
+        run: |
+          shopt -s nullglob
+          for z in ./*.zip; do
+            echo "Extracting $z"
+            unzip -q -o "$z" -d _src
+          done
+
       # Finds the Gradle project wherever it was uploaded
       # (repo root or inside a sub-folder such as toolz-master/).
       - name: Locate Gradle project
         run: |
-          SETTINGS="$(find . -maxdepth 3 \( -name settings.gradle.kts -o -name settings.gradle \) -not -path './.git/*' | head -n 1)"
+          SETTINGS="$(find . -maxdepth 4 \( -name settings.gradle.kts -o -name settings.gradle \) -not -path './.git/*' | head -n 1)"
           if [ -z "$SETTINGS" ]; then
             echo "::error::settings.gradle.kts not found. The project files were not uploaded correctly."
             echo "Repository content:"
-            find . -maxdepth 3 -not -path './.git/*' | head -n 80
+            find . -maxdepth 4 -not -path './.git/*' | head -n 80
             exit 1
           fi
           DIR="$(dirname "$SETTINGS")"
